@@ -1,1 +1,29 @@
-# neural-serenade
+# Neural Serenade
+
+Add a song and it weaves a neural network. A free music visualizer that runs in your browser.
+
+![A glowing jellyfish made of neurons](preview.jpg)
+
+> **Flashing lights:** some shapes can flash. The app asks before it starts and has a calm mode, which lowers the risk but can't remove it. Stop if you feel unwell.
+
+## Use it
+
+Open `index.html` in a current browser. Then drop in audio files, use the microphone, or play the built-in demo track. In Chrome or Edge on a computer you can also listen to a browser tab.
+
+- Every neuron listens to its own slice of the sound. Fibres between neurons that fire together grow thicker.
+- 14 shapes, 6 palettes, and switches for bass, mids and highs.
+- Save pictures, or record video. Sound from a browser tab is never recorded.
+
+## Privacy
+
+Music, microphone and tab sound are processed on your device and never uploaded. No accounts, no tracking, no outside requests.
+
+## Development
+
+Everything is in `index.html`: plain JavaScript, WebGL 2 and the Web Audio API, with no build step and no libraries. The demo track is synthesised in the page.
+
+## Licences
+
+Code: MIT, see `LICENSE`. The embedded font, Familjen Grotesk, is under the SIL Open Font License, see `licenses/FamiljenGrotesk-OFL.txt`.
+
+Made with Claude.
