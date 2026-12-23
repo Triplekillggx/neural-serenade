@@ -690,8 +690,9 @@ function draw(dt){
     if(aim&&cam.aim>0){cam.aim-=dt;const k=1-Math.exp(-dt*2.5);if(aim[2])cam.yaw+=Math.atan2(Math.sin(aim[0]-cam.yaw),Math.cos(aim[0]-cam.yaw))*k;cam.pitch+=(aim[1]-cam.pitch)*k}
     cam.yaw+=cam.vy*dt+dt*m*(aim&&aim[2]?.09*Math.cos(T*.22):.1+.35*A.level);cam.pitch=clamp(cam.pitch+cam.vp*dt,-1.5,1.5);cam.vy*=Math.exp(-dt*3);cam.vp*=Math.exp(-dt*3)}
   cam.punch+=(A.beat*m*.28-cam.punch)*(1-Math.exp(-dt*16));
-  const as=W/H,small=!$('hero').hidden||!$('gate').hidden,fit=as<1&&made!=='Tunnel'?1+(1/as-1)*.62:1;fd2=(cam.dist+(small?(as<1?.5:1.5):0))*fit-cam.punch;
-  cam.off+=((small?(as<1?.42:.44):$('look').hidden&&$('music').hidden&&$('help').hidden?.05:.36)-cam.off)*(1-Math.exp(-dt*3));
+  const as=W/H,small=!rec&&(!$('hero').hidden||!$('gate').hidden),fit=as<1&&made!=='Tunnel'?1+(1/as-1)*.62:1;fd2=(cam.dist+(small?(as<1?.5:1.5):0))*fit-cam.punch;
+  if(rec)cam.off=.05; // recordings keep one steady framing, whatever panels are open
+  else cam.off+=((small?(as<1?.42:.44):$('look').hidden&&$('music').hidden&&$('help').hidden?.05:.36)-cam.off)*(1-Math.exp(-dt*3));
   const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
   rot.set([cy,sy*sp,-sy*cp, 0,cp,sp, sy,-cy*sp,cy*cp]);
   const camU=u=>{gl.uniformMatrix3fv(u.uR,false,rot);gl.uniform1f(u.uD,fd2);gl.uniform1f(u.uF,1.9);gl.uniform1f(u.uAs,as);gl.uniform1f(u.uOff,cam.off);gl.uniform1f(u.uT,T);gl.uniform3fv(u.uC,P.c);gl.uniform1f(u.uPx,2/H);gl.uniform1f(u.uL,P.light)};
