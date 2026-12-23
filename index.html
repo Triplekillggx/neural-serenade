@@ -74,6 +74,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 #list li button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;border-radius:14px}
 #list li button+button{border-radius:14px}
 #msg{background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px;max-width:560px}
+#recT{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--hot);color:var(--on);font-variant-numeric:tabular-nums;z-index:2}
+#clip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:12px 16px;width:auto;max-width:620px}
+.btn{display:inline-flex;align-items:center;text-decoration:none;background:var(--hot);color:var(--on)}
 #drop{position:fixed;inset:12px;border:3px dashed var(--ink);border-radius:26px;display:grid;place-items:center;font-size:34px;font-weight:600;background:color-mix(in srgb,var(--bg) 75%,transparent);pointer-events:none}
 #ui,header{transition:opacity .5s}
 .quiet #ui,.quiet header{opacity:0}
@@ -114,6 +117,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     <div><button class="main" id="pick">Choose music</button><button id="demo">Play the demo track</button><button id="mic1">Use microphone</button><button id="tab1" hidden>Listen to a browser tab</button></div>
   </section>
   <div id="msg" role="status" hidden></div>
+  <div id="clip" class="sheet" hidden><span id="clipT"></span><a class="btn" id="clipS" href="#">Save video</a><button id="clipX">Close</button></div>
   <section id="music" class="sheet panel" hidden>
     <h2>Queue</h2><ul id="list"></ul>
     <div class="row"><button class="main" id="add">Add music</button><button id="mic2">Use microphone</button><button id="tab2" hidden>Listen to a browser tab</button></div>
@@ -138,6 +142,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     <button class="ico" id="full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg></button>
   </div>
 </div>
+<button id="recT" hidden></button>
 <div id="drop" hidden>Drop your music here</div>
 <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg,.aac" multiple hidden>
 <audio id="au" hidden></audio>
@@ -662,9 +667,11 @@ function target(w,h){
   gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
   return{t,f,w,h};
 }
-function size(){
-  if(rec)return; // keep the video frame steady while recording
-  const d=Math.min(devicePixelRatio||1,2)*scale,w=Math.max(2,Math.round(innerWidth*d/2)*2),h=Math.max(2,Math.round(innerHeight*d/2)*2);
+function size(fix){
+  if(rec&&!fix)return; // keep the video frame steady while recording
+  let d=Math.min(devicePixelRatio||1,2)*scale;const big=Math.max(innerWidth,innerHeight),small=Math.min(innerWidth,innerHeight);
+  if(fix)d=Math.min(Math.max(d,1),1920/big,1080/small); // full HD at most: every video encoder takes that
+  const w=Math.max(2,Math.round(innerWidth*d/2)*2),h=Math.max(2,Math.round(innerHeight*d/2)*2);
   if(w===W&&h===H)return;W=cv.width=w;H=cv.height=h;
   if(G.fbo)G.fbo.forEach(x=>{gl.deleteTexture(x.t);gl.deleteFramebuffer(x.f)});
   G.sc=target(w,h);G.t0=target(w,h);G.t1=target(w,h);G.bl=[2,4,8,16,32].map(k=>target(Math.max(1,w/k|0),Math.max(1,h/k|0)));
@@ -774,26 +781,59 @@ addEventListener('keydown',e=>{
 let snap=false,rec=null,recT=0;
 async function keep(blob,name){
   if(self.claude&&self.claude.use){
-    const d=await self.claude.use('downloads');if(!d)return say('Saving is not available in this view.');
+    const d=await Promise.race([self.claude.use('downloads'),new Promise(r=>setTimeout(r,8000,null))]);if(!d)return say('Saving is not available in this view. Try the website version in a browser.',12000);
     try{await d.save({filename:name,data:blob});say('Saved '+name+'.')}catch(e){
       if(e.code==='declined'){lastFile=[blob,name];say('Not saved.')}
       else say(e.code==='host_unavailable'?'This app can’t save files. Open the page in a browser to save.':e.code==='rate_limited'?'Another save is still open. Try again in a moment.':'That could not be saved here.')}
-  }else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+  }else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
 }
 let lastFile;
 const stem=()=>((cur>=0&&!micStream?tracks[cur].name:'Neural Serenade').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,60)||'Neural Serenade');
 $('shot').onclick=()=>snap=true;
-$('rec').onclick=()=>{
-  if(rec){rec.stop();return}
-  if(!self.MediaRecorder||!cv.captureStream)return say('This browser can’t record video.');
-  audio();const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-  const s=cv.captureStream(60),mixed=new MediaStream([...s.getVideoTracks(),...(micStream?(tabOn?[]:micStream.getAudioTracks()):recOut.stream.getAudioTracks())]),chunks=[];
-  try{rec=new MediaRecorder(mixed,{mimeType:type,videoBitsPerSecond:14e6});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    rec.onstop=()=>{const mt=rec.mimeType||type;rec=null;s.getTracks().forEach(t=>t.stop());$('rec').setAttribute('aria-pressed',false);$('rec').setAttribute('aria-label','Record video');if(chunks.length)keep(new Blob(chunks,{type:mt}),stem()+(mt.includes('mp4')?'.mp4':'.webm'))};
-    rec.start(1000);
-  }catch{rec=null;return say('Recording could not start in this browser.')}
-  $('rec').setAttribute('aria-pressed',true);$('rec').setAttribute('aria-label','Stop recording');say((micStream&&tabOn?'Recording the visual without sound.':'Recording the visual and the sound.')+' Press the button again to stop. The controls are not in the video.'+(micStream&&tabOn?'':' Only share music you have the right to use.'));
-};
+// Video. Formats are tried in order; if the browser's encoder gives up on one, the next takes over.
+const KINDS=['video/mp4;codecs=avc1.64002A,mp4a.40.2','video/mp4;codecs=avc1.4D402A,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4',''];
+let recTimer,clipUrl;const dud=new Set,family=k=>/avc1/.test(k)?'h264':k; // encoders that failed since the page opened are not tried again
+const recUi=()=>{const on=!!rec;$('rec').setAttribute('aria-pressed',on);$('rec').setAttribute('aria-label',on?'Stop recording':'Record video');$('recT').hidden=!on;if(on)$('recT').textContent='Stop recording '+mmss((performance.now()-rec.t0)/1000)};
+function recEnd(){if(!rec)return;clearInterval(recTimer);rec.stream.getTracks().forEach(t=>rec.own.includes(t)&&t.stop());rec=null;recUi()}
+function recTry(why){ // start, or move on to the next format
+  const R=rec;if(why){R.why.push(why);R.i++}
+  for(;R.i<R.kinds.length;R.i++){
+    if(dud.has(family(R.kinds[R.i])))continue;
+    const chunks=[];let m;
+    try{
+      const k=R.kinds[R.i];m=new MediaRecorder(R.stream,{...(k&&{mimeType:k}),videoBitsPerSecond:12e6});let over=false;
+      const fail=e=>{if(over||rec!==R)return;over=true;dud.add(family(k));try{m.state!=='inactive'&&m.stop()}catch{}recTry(e)};
+      m.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);R.bytes+=e.data.size}};
+      m.onerror=e=>fail((k||'default')+': '+(e.error?.name||'error'));
+      m.onstop=()=>{if(over)return;const n=chunks.reduce((a,c)=>a+c.size,0);
+        if(n<3000)return R.done?(over=true,dud.add(family(k)),recEnd(),say('Nothing was recorded. The video encoder gave no picture'+(k?' for '+k.split(';')[0]:'')+'. Try again for a few seconds longer, or use Chrome.',12000)):fail((k||'default')+': stopped early');
+        over=true;const secs=(performance.now()-R.t0)/1000,type=m.mimeType||k||'video/webm';recEnd();offer(new Blob(chunks,{type}),secs)};
+      R.bytes=0;R.t0=performance.now();m.start(1000);R.m=m;
+      setTimeout(()=>{if(rec===R&&R.m===m&&!R.done&&!R.bytes)fail((k||'default')+': no data')},3500);
+      return true;
+    }catch(e){R.why.push((R.kinds[R.i]||'default')+': '+e.name)}
+  }
+  const w=R.why.join('; ')||'no format left to try';dud.clear();recEnd();say('This browser could not record video. Details: '+w,20000);return false;
+}
+async function recStart(){
+  if(!self.MediaRecorder||!cv.captureStream)return say('This browser can’t record video. Try Chrome, Edge or Firefox.');
+  audio();if(ctx.state!=='running')await Promise.race([ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,700))]);
+  if(rec)return;$('clip').hidden=true;
+  size(true);const s=cv.captureStream(60),snd=micStream?(tabOn?[]:micStream.getAudioTracks()):ctx.state==='running'?recOut.stream.getAudioTracks():[];
+  rec={stream:new MediaStream([...s.getVideoTracks(),...snd]),own:s.getTracks(),kinds:KINDS.filter(k=>!k||MediaRecorder.isTypeSupported(k)),i:0,why:[],t0:performance.now(),bytes:0};
+  if(!recTry())return;
+  recUi();recTimer=setInterval(recUi,500);
+  say((micStream&&tabOn?'Recording the visual without sound.':'Recording the visual and the sound.')+' The controls are not in the video.'+(micStream&&tabOn?'':' Only share music you have the right to use.'));
+}
+const recStop=()=>{if(!rec||rec.done)return;rec.done=true;try{rec.m.requestData?.()}catch{}try{rec.m.stop()}catch{recEnd()}};
+function offer(blob,secs){
+  const name=stem()+(blob.type.includes('mp4')?'.mp4':'.webm');if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=URL.createObjectURL(blob);
+  $('msg').hidden=true;$('clipT').textContent='Video ready: '+mmss(secs)+', '+(blob.size/1e6).toFixed(1)+' MB';
+  $('clipS').href=clipUrl;$('clipS').download=name;$('clipS').onclick=e=>{if(self.claude&&self.claude.use){e.preventDefault();keep(blob,name)}};
+  $('clip').hidden=false;wake=performance.now();document.body.classList.remove('quiet','bare');
+}
+$('rec').onclick=()=>rec?recStop():recStart();$('recT').onclick=recStop;
+$('clipX').onclick=()=>{$('clip').hidden=true;URL.revokeObjectURL(clipUrl);clipUrl=null};
 
 /* ---------- run ---------- */
 let last=performance.now(),slow=0,lost=false;
@@ -802,7 +842,7 @@ function frame(now){
   if(!rec&&raw<.5){slow=slow*.97+raw*.03;if(slow>.027&&scale>.5&&now>4000){scale=Math.max(.5,scale*.85);slow=.016}} // drop resolution on slow machines
   size();listen(dt,now);step(dt,A);draw(dt);
   if(snap){snap=false;cv.toBlob(b=>b&&keep(b,stem()+'.png'),'image/png')}
-  const busy=!idle&&S.seen&&$('help').hidden&&$('music').hidden&&$('look').hidden&&(micStream||!au.paused)&&!$('ui').contains(document.activeElement===document.body?null:document.activeElement?.matches(':focus-visible')?document.activeElement:null);
+  const busy=!idle&&S.seen&&$('clip').hidden&&$('help').hidden&&$('music').hidden&&$('look').hidden&&(micStream||!au.paused)&&!$('ui').contains(document.activeElement===document.body?null:document.activeElement?.matches(':focus-visible')?document.activeElement:null);
   if(busy&&now-wake>3200)document.body.classList.add('quiet');
 }
 look();paint();panel('');build(seed,S.shape,true);pos.set(tgt);
