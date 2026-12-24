@@ -23,7 +23,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:500 16px/1.4 "Familjen Grotesk",system-ui,sans-serif;overflow:hidden}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+canvas{object-fit:contain;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
 canvas:active{cursor:grabbing}
 button,.btn{font:inherit;color:inherit;border:0;background:color-mix(in srgb,var(--ink) 12%,transparent);border-radius:22px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
 button:hover{background:color-mix(in srgb,var(--ink) 22%,transparent)}
@@ -106,7 +106,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   </section>
   <section id="help" class="sheet panel" hidden>
     <h2>Playing music</h2><p>Drop audio files anywhere, or use the microphone to react to sound in the room. <span id="helpTab">In Chrome or Edge on a computer you can also listen to a browser tab: pick the tab, then turn on “Also share tab audio”. </span>Links from streaming sites can’t be added.</p>
-    <h2>Controls</h2><p>Drag to orbit, scroll or pinch to zoom, tap to fire neurons. <kbd>Space</kbd> play or pause, <kbd>←</kbd> <kbd>→</kbd> skip 5 seconds, <kbd>1</kbd> to <kbd>0</kbd> pick a shape, <kbd>N</kbd> next shape, <kbd>C</kbd> next colour, <kbd>F</kbd> full screen, <kbd>H</kbd> hide the controls.</p>
+    <h2>Controls</h2><p>Drag to orbit, scroll or pinch to zoom, tap to fire neurons. <kbd>Space</kbd> play or pause, <kbd>←</kbd> <kbd>→</kbd> skip 5 seconds, <kbd>1</kbd> to <kbd>0</kbd> pick a shape, <kbd>N</kbd> next shape, <kbd>C</kbd> next colour, <kbd>A</kbd> auto-show, <kbd>R</kbd> record, <kbd>F</kbd> full screen, <kbd>H</kbd> hide the controls.</p>
+    <h2>Auto-show and video shape</h2><p>Under Look, auto-show changes shapes and colours with the music. Video shape sets the format of your recordings: tall for phone apps, square or wide.</p>
     <h2>Flashing</h2><p>Some shapes can flash, above all Tunnel, Tornado, Lightning and Ocean. Turn on calm mode under Look to soften it, and stop if you feel unwell.</p>
     <h2>Your music stays with you</h2><p>Songs, microphone and tab sound are processed on this device and never uploaded. There are no accounts and no tracking.</p>
     <h2>Sharing recordings</h2><p>Only post videos of music you made or have permission to use. Other songs can get a post muted or removed. Tab sound is never included in a recording.</p>
@@ -127,6 +128,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     <div><h2>Shape</h2><div class="row" id="shapes"></div></div>
     <div><h2>Colour</h2><div class="row" id="pals"></div></div>
     <div><h2>Flashing and movement</h2><div class="row"><button id="calm">Calm mode</button></div></div>
+    <div><h2>Auto-show</h2><div class="row"><button id="auto">Change shapes with the music</button></div></div>
+    <div><h2>Video shape</h2><div class="row" id="fmt"></div></div>
     <div><h2>Reacts to</h2><div class="row" id="freq"><button data-f="0">Bass</button><button data-f="1">Mids</button><button data-f="2">Highs</button></div></div>
     <div id="sliders"></div>
     <div class="row"><button id="rand">Surprise me</button><button id="reset">Reset look</button><button id="unweave">Unravel and reweave</button></div>
@@ -164,7 +167,7 @@ const PAL={
 };
 const SH=['Braid','Cortex','Layers','Spiral','Helix','Lightning','Tree','Tunnel','Jellyfish','Heart','Ocean','Butterfly','Mandala','Tornado'];
 const SL=[['sens','Sensitivity',.5],['dens','Fibres',.75],['glow','Glow',.5],['trail','Trails',.45],['speed','Motion',calm?.1:.5]];
-const DEF={pal:'Reef',shape:'Braid',vol:.9,freq:'111',calm:calm,seen:false};SL.forEach(s=>DEF[s[0]]=s[2]);
+const DEF={pal:'Reef',shape:'Braid',vol:.9,freq:'111',calm:calm,seen:false,auto:false,fmt:'window'};SL.forEach(s=>DEF[s[0]]=s[2]);
 let S={...DEF};
 try{const o=JSON.parse(localStorage.getItem('neural-loom')||'{}');for(const k in DEF)if(typeof o[k]===typeof DEF[k])S[k]=o[k]}catch{}
 if(!/^[01]{3}$/.test(S.freq)||S.freq==='000')S.freq='111';if(S.pal==='Brainbow')S.pal='Prism';if(!PAL[S.pal])S.pal='Reef';if(!SH.includes(S.shape))S.shape='Braid';
@@ -386,7 +389,7 @@ function step(dt,A){
 
 /* ---------- sound ---------- */
 const au=$('au');let ctx,an,vol,recOut,fd,micStream,micNode,srcNode,tracks=[],cur=-1;
-const A={b:new Float32Array(NB),on:new Float32Array(NB),level:0,bass:0,treb:0,beat:0,live:true};
+const A={b:new Float32Array(NB),on:new Float32Array(NB),level:0,bass:0,treb:0,beat:0,hit:false,raw:0,live:true};
 const peak=new Float32Array(NB).fill(.4),avg=new Float32Array(NB),prev=new Float32Array(NB),fav=new Float32Array(NB).fill(.02),hold=new Float32Array(NB);
 let edgesHz,beatHold=0,bfAvg=.02;
 function audio(){
@@ -404,15 +407,15 @@ function audio(){
 }
 let idleT=0,idleNext=0;
 function listen(dt,now){
-  A.on.fill(0);
+  A.on.fill(0);A.hit=false;
   const playing=micStream||(cur>=0&&!au.paused);A.live=!!playing||idle;
   let lv=0,bs=0,tr=0;
   if(playing&&an){
-    an.getFloatFrequencyData(fd);const gain=.4+S.sens*1.2;let bf=0;
+    an.getFloatFrequencyData(fd);const gain=.4+S.sens*1.2;let bf=0,raw=0;
     for(let i=0;i<NB;i++){
       const lo=Math.floor(edgesHz[i]),hi=Math.max(lo+1,Math.ceil(edgesHz[i+1]));let d=-200;
       for(let k=lo;k<hi&&k<fd.length;k++)if(fd[k]>d)d=fd[k];
-      const m=clamp((d+88)/68+i*.006);
+      const m=clamp((d+88)/68+i*.006);raw+=m/NB;
       peak[i]=Math.max(m,peak[i]-dt*.035,.3);avg[i]+=(m-avg[i])*(1-Math.exp(-dt*.8));
       const base=avg[i]*.72,v=clamp((m-base)/(peak[i]-base+.02)*gain);
       A.b[i]+=(v-A.b[i])*(1-Math.exp(-dt*(v>A.b[i]?(soft()?6:45):soft()?3:7)));
@@ -421,7 +424,7 @@ function listen(dt,now){
       fav[i]+=(f-fav[i])*(1-Math.exp(-dt*2));if(i<7)bf+=f/7;
       lv+=A.b[i]/NB;if(i<7)bs+=A.b[i]/7;if(i>21)tr+=A.b[i]/10;
     }
-    beatHold-=dt;if(bf>.03&&bf>bfAvg*2.2&&beatHold<=0){A.beat=soft()?.35:1;beatHold=soft()?.5:.2}
+    A.raw=raw;beatHold-=dt;if(bf>.03&&bf>bfAvg*2.2&&beatHold<=0){A.hit=true;A.beat=soft()?.35:1;beatHold=soft()?.5:.2}
     bfAvg+=(bf-bfAvg)*(1-Math.exp(-dt*2));
   }else{
     idleT+=dt;
@@ -564,28 +567,46 @@ addEventListener('dragleave',e=>{if(hasFiles(e)&&--dragN<=0){dragN=0;$('drop').h
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').hidden=true;if(e.dataTransfer)add(e.dataTransfer.files)});
 
+/* ---------- auto-show: a new shape on a strong beat, sooner when the song itself changes ---------- */
+const show={t:0,n:0,bag:[],fast:0,slow:0};
+function autoShow(dt){
+  show.fast+=(A.raw-show.fast)*(1-Math.exp(-dt/.6));show.slow+=(A.raw-show.slow)*(1-Math.exp(-dt/6));
+  if(!S.auto||!S.seen||idle||!A.live)return;
+  show.t+=dt;const slowly=S.calm?2:1,turn=Math.abs(show.fast-show.slow)>.07,hit=A.hit;
+  if(!(show.t>8*slowly&&turn&&hit||show.t>15*slowly&&hit||show.t>21*slowly))return;
+  if(!show.bag.length)show.bag=SH.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(x=>x!==S.shape);
+  if(++show.n%2===0)S.pal=any(Object.keys(PAL).filter(k=>k!==S.pal&&!PAL[k].light===!PAL[S.pal].light)); // never jumps between dark and light
+  shape(show.bag.pop());
+}
+
 /* ---------- look panel ---------- */
 $('shapes').innerHTML=SH.map(s=>`<button data-s="${s}">${s}</button>`).join('');
 $('pals').innerHTML=Object.entries(PAL).map(([n,p])=>`<button data-p="${n}"><i style="background:conic-gradient(${p.c[0]} 33%,${p.c[1]} 0 66%,${p.c[2]} 0);box-shadow:0 0 0 3px ${p.bg}"></i>${n}</button>`).join('');
 $('sliders').innerHTML=SL.map(([k,l])=>`<label for="s-${k}">${l}<input type="range" id="s-${k}" min="0" max="1" step=".01"></label>`).join('');
-let P;
+let P,PT; // colours on screen, and the ones they are gliding to
 function look(){
   const p=PAL[S.pal],r=document.documentElement.style;
   r.setProperty('--bg',p.bg);r.setProperty('--ink',p.ink);r.setProperty('--hot',p.hot);r.setProperty('--on',p.on);r.colorScheme=p.light?'light':'dark';
-  P={light:p.light?1:0,bg:rgb(p.bg),mid:rgb(p.mid),c:p.c.flatMap(h=>rgb(h).map(v=>p.light?(1-v)*.9:v))};
+  PT={light:p.light?1:0,bg:rgb(p.bg),mid:rgb(p.mid),c:p.c.flatMap(h=>rgb(h).map(v=>p.light?(1-v)*.9:v))};if(!P||P.light!==PT.light)P={light:PT.light,bg:[...PT.bg],mid:[...PT.mid],c:[...PT.c]};
   document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.shape));
   document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.pal));
+  $('auto').setAttribute('aria-pressed',S.auto);document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.fmt));
   $('calm').setAttribute('aria-pressed',S.calm);
   document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',S.freq[b.dataset.f]==='1'));
   for(const [k] of SL){$('s-'+k).value=S[k];$('s-'+k).style.setProperty('--v',S[k]*100+'%')}
   $('vol').value=S.vol;$('vol').style.setProperty('--v',S.vol*100+'%');if(vol)vol.gain.value=S.vol;save();
 }
-const shape=s=>{if(s!==S.shape){S.shape=s;cam.aim=3.5;reweave(seed,true)}look()};
+const shape=s=>{show.t=0;if(s!==S.shape){S.shape=s;cam.aim=3.5;reweave(seed,true)}look()};
 $('shapes').onclick=e=>{const b=e.target.closest('button');if(b)shape(b.dataset.s)};
 $('pals').onclick=e=>{const b=e.target.closest('button');if(b){S.pal=b.dataset.p;look()}};
 $('freq').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=[...S.freq];f[b.dataset.f]=f[b.dataset.f]==='1'?'0':'1';if(f.includes('1'))S.freq=f.join('');else say('Keep at least one range on.',2500);look()};
 for(const [k] of SL)$('s-'+k).oninput=e=>{S[k]=+e.target.value;look()};
 $('vol').oninput=e=>{S.vol=+e.target.value;look()};
+const FMT={window:'Same as window',tall:'Tall 9:16',square:'Square 1:1',wide:'Wide 16:9'};if(!FMT[S.fmt])S.fmt='window';
+$('fmt').innerHTML=Object.entries(FMT).map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('');
+$('fmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(rec)return say('Stop recording before changing the video shape.',3000);S.fmt=b.dataset.v;look()};
+const setAuto=on=>{S.auto=on;show.t=0;look();say(on?'Auto-show is on. Shapes and colours will change with the music.':'Auto-show is off.',3000)};
+$('auto').onclick=()=>setAuto(!S.auto);
 const any=a=>a[Math.floor(Math.random()*a.length)];
 $('rand').onclick=()=>{S.pal=any(Object.keys(PAL).filter(k=>k!==S.pal));S.dens=.45+Math.random()*.55;S.glow=.25+Math.random()*.6;S.trail=Math.random()*.85;S.shape=any(SH);cam.aim=3.5;reweave(Math.random()*1e9|0,true);look()};
 $('reset').onclick=()=>{const v=S.vol,s=S.shape;S={...DEF,vol:v,calm:S.calm,seen:S.seen};if(s!==S.shape)reweave(seed,true);look()};
@@ -672,7 +693,8 @@ function size(fix){
   if(rec&&!fix)return; // keep the video frame steady while recording
   let d=Math.min(devicePixelRatio||1,2)*scale;const big=Math.max(innerWidth,innerHeight),small=Math.min(innerWidth,innerHeight);
   if(fix)d=Math.min(Math.max(d,1),1920/big,1080/small); // full HD at most: every video encoder takes that
-  const w=Math.max(2,Math.round(innerWidth*d/2)*2),h=Math.max(2,Math.round(innerHeight*d/2)*2);
+  let w=Math.max(2,Math.round(innerWidth*d/2)*2),h=Math.max(2,Math.round(innerHeight*d/2)*2);
+  if(fix&&S.fmt!=='window'){const k=scale<.8?720:1080;[w,h]={tall:[k,k*16/9],square:[k,k],wide:[k*16/9,k]}[S.fmt]} // chosen video shape; lighter on slow machines
   if(w===W&&h===H)return;W=cv.width=w;H=cv.height=h;
   if(G.fbo)G.fbo.forEach(x=>{gl.deleteTexture(x.t);gl.deleteFramebuffer(x.f)});
   G.sc=target(w,h);G.t0=target(w,h);G.t1=target(w,h);G.bl=[2,4,8,16,32].map(k=>target(Math.max(1,w/k|0),Math.max(1,h/k|0)));
@@ -684,6 +706,7 @@ function use(pr,to,tex=[]){
   tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t.t);gl.uniform1i(pr.u[i?'uB':'uA'],i)});return pr.u;
 }
 function draw(dt){
+  for(const k of ['bg','mid','c'])P[k].forEach((v,i)=>P[k][i]+=(PT[k][i]-v)*(1-Math.exp(-dt*3)));
   const m=S.speed*(soft()?.45:1);
   T+=dt*(.35+m*1.3+A.level*m*2);
   if(!held){const aim=AIM[made];if(made==='Tunnel')cam.aim=1; // the tunnel always settles back to looking down its length
@@ -760,7 +783,7 @@ cv.onpointermove=e=>{
 };
 cv.onpointerup=cv.onpointercancel=e=>{
   pts.delete(e.pointerId);held=pts.size>0;pinch=0;if(moved>6||held||e.type!=='pointerup')return;
-  const as=W/H,mx=e.clientX/innerWidth*2-1,my=1-e.clientY/innerHeight*2,near=[];
+  const as=W/H,fit=Math.min(innerWidth/W,innerHeight/H),mx=(e.clientX-innerWidth/2)/(W*fit)*2,my=(innerHeight/2-e.clientY)/(H*fit)*2,near=[]; // the picture is centred in the window
   for(let i=0;i<N;i++){const x=G.nd[i*6],y=G.nd[i*6+1],z=G.nd[i*6+2],w=fd2-(rot[2]*x+rot[5]*y+rot[8]*z);
     near.push([Math.hypot(((rot[0]*x+rot[3]*y+rot[6]*z)*1.9/as/w-mx)*as,(rot[1]*x+rot[4]*y+rot[7]*z)*1.9/w+cam.off-my),i])}
   near.sort((a,b)=>a[0]-b[0]).slice(0,7).forEach(k=>fire(k[1],1));
@@ -775,7 +798,7 @@ addEventListener('keydown',e=>{
   if(k===' '){e.preventDefault();toggle()}
   else if(k==='f')$('full').click();else if(k==='h')document.body.classList.toggle('bare');
   else if(k==='c'){const n=Object.keys(PAL);S.pal=n[(n.indexOf(S.pal)+1)%n.length];look()}
-  else if('1234567890'.includes(k))shape(SH[(+k+9)%10]);else if(k==='n')shape(SH[(SH.indexOf(S.shape)+1)%SH.length]);
+  else if('1234567890'.includes(k))shape(SH[(+k+9)%10]);else if(k==='a')setAuto(!S.auto);else if(k==='r')$('rec').click();else if(k==='n')shape(SH[(SH.indexOf(S.shape)+1)%SH.length]);
   else if((k==='arrowleft'||k==='arrowright')&&cur>=0&&isFinite(au.duration))au.currentTime=clamp(au.currentTime+(k==='arrowleft'?-5:5),0,au.duration-.1);
 });
 
@@ -956,7 +979,8 @@ let last=performance.now(),slow=0,lost=false;
 function frame(now){
   requestAnimationFrame(frame);const raw=(now-last)/1000;last=now;if(lost)return;const dt=clamp(raw,.001,.05);
   if(!rec&&raw<.5){slow=slow*.97+raw*.03;if(slow>.027&&scale>.5&&now>4000){scale=Math.max(.5,scale*.85);slow=.016}} // drop resolution on slow machines
-  size();listen(dt,now);step(dt,A);draw(dt);rec?.m?.grab?.();
+  size();listen(dt,now);autoShow(clamp(raw,0,.5)); // real time, so slow devices keep the same pace
+  step(dt,A);draw(dt);rec?.m?.grab?.();
   if(snap){snap=false;cv.toBlob(b=>b&&keep(b,stem()+'.png'),'image/png')}
   const busy=!idle&&S.seen&&$('clip').hidden&&$('help').hidden&&$('music').hidden&&$('look').hidden&&(micStream||!au.paused)&&!$('ui').contains(document.activeElement===document.body?null:document.activeElement?.matches(':focus-visible')?document.activeElement:null);
   if(busy&&now-wake>3200)document.body.classList.add('quiet');

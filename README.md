@@ -14,7 +14,8 @@ Go to [triplekillggx.github.io/neural-serenade](https://triplekillggx.github.io/
 
 - Every neuron listens to its own slice of the sound. Fibres between neurons that fire together grow thicker.
 - 14 shapes, 6 palettes, and switches for bass, mids and highs.
-- Save pictures, or record video. Sound from a browser tab is never recorded.
+- Auto-show changes shapes and colours in time with the music.
+- Save pictures, or record MP4 video in tall, square, wide or window format. Sound from a browser tab is never recorded.
 
 ## Privacy
 
