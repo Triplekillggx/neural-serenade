@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Neural Serenade</title>
-<meta name="claude:search" content="A sound-reactive music visualizer. Add any song, or use the microphone, and a glowing 3D neural network weaves itself from the music: neurons fire on the frequencies they listen to, and fibres that fire together grow thicker. Pick from 14 shapes, such as a double helix, lightning, tunnel, jellyfish or ocean, choose colours and frequencies, drag to orbit, then save a picture or record a video. Also: audio visualiser, VJ tool, party visuals.">
+<meta name="claude:search" content="A sound-reactive music visualizer. Add any song, or use the microphone, and a glowing 3D neural network weaves itself from the music: neurons fire on the frequencies they listen to, and fibres that fire together grow thicker. Pick from 17 shapes, such as a dragon, galaxy, fireworks, double helix, lightning, tunnel, jellyfish or ocean, choose colours and frequencies, drag to orbit, then save a picture or record a video. Also: audio visualiser, VJ tool, party visuals.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Add a song and it weaves a neural network. A free music visualizer that runs in your browser.">
 <meta property="og:title" content="Neural Serenade">
@@ -27,6 +27,7 @@ canvas{object-fit:contain;position:fixed;inset:0;width:100%;height:100%;touch-ac
 canvas:active{cursor:grabbing}
 button,.btn{font:inherit;color:inherit;border:0;background:color-mix(in srgb,var(--ink) 12%,transparent);border-radius:22px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
 button:hover{background:color-mix(in srgb,var(--ink) 22%,transparent)}
+button:disabled{opacity:.4;cursor:default}
 button.main,button[aria-pressed=true]{background:var(--hot);color:var(--on)}
 button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 button svg{width:20px;height:20px;fill:currentColor;display:block;margin:auto}
@@ -77,6 +78,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 #recT{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--hot);color:var(--on);font-variant-numeric:tabular-nums;z-index:2}
 #clip{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:12px 16px;width:auto;max-width:620px}
 .btn{display:inline-flex;align-items:center;text-decoration:none;background:var(--hot);color:var(--on)}
+#maker{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px 28px;align-items:start;max-height:min(62vh,430px)}
+#maker h2{font-size:17px;font-weight:600;margin:0 0 4px}#maker p{margin:0;font-size:15px}
+#pad{position:static;width:100%;height:auto;aspect-ratio:1;border-radius:18px;background:color-mix(in srgb,var(--ink) 8%,transparent);cursor:crosshair;touch-action:none}
+#maker>div{display:grid;gap:14px}
 #drop{position:fixed;inset:12px;border:3px dashed var(--ink);border-radius:26px;display:grid;place-items:center;font-size:34px;font-weight:600;background:color-mix(in srgb,var(--bg) 75%,transparent);pointer-events:none}
 #ui,header{transition:opacity .5s}
 .quiet #ui,.quiet header{opacity:0}
@@ -85,7 +90,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .bare #ui,.bare header{visibility:hidden}
 @media(max-width:700px){
  #dock{flex-wrap:wrap;justify-content:center}#now{order:-1;flex:1 0 100%;padding:4px 10px 0}
- #look{grid-template-columns:minmax(0,1fr)}#bMusic,#bLook{padding:0 11px}
+ #look,#maker{grid-template-columns:minmax(0,1fr)}#pad{max-width:240px;margin:auto}#bMusic,#bLook{padding:0 11px}
  #dock{gap:7px}
  #ui{padding:0 10px 10px}
 }
@@ -107,7 +112,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
   <section id="help" class="sheet panel" hidden>
     <h2>Playing music</h2><p>Drop audio files anywhere, or use the microphone to react to sound in the room. <span id="helpTab">In Chrome or Edge on a computer you can also listen to a browser tab: pick the tab, then turn on “Also share tab audio”. </span>Links from streaming sites can’t be added.</p>
     <h2>Controls</h2><p>Drag to orbit, scroll or pinch to zoom, tap to fire neurons. <kbd>Space</kbd> play or pause, <kbd>←</kbd> <kbd>→</kbd> skip 5 seconds, <kbd>1</kbd> to <kbd>0</kbd> pick a shape, <kbd>N</kbd> next shape, <kbd>C</kbd> next colour, <kbd>A</kbd> auto-show, <kbd>R</kbd> record, <kbd>F</kbd> full screen, <kbd>H</kbd> hide the controls.</p>
-    <h2>Auto-show and video shape</h2><p>Under Look, auto-show changes shapes and colours with the music. Video shape sets the format of your recordings: tall for phone apps, square or wide.</p>
+    <h2>Your own shapes, auto-show and video</h2><p>Under Look, choose Make a shape to draw your own. Auto-show changes shapes and colours with the music. Video shape sets the format of your recordings: tall for phone apps, square or wide.</p>
     <h2>Flashing</h2><p>Some shapes can flash, above all Tunnel, Tornado, Lightning and Ocean. Turn on calm mode under Look to soften it, and stop if you feel unwell.</p>
     <h2>Your music stays with you</h2><p>Songs, microphone and tab sound are processed on this device and never uploaded. There are no accounts and no tracking.</p>
     <h2>Sharing recordings</h2><p>Only post videos of music you made or have permission to use. Other songs can get a post muted or removed. Tab sound is never included in a recording.</p>
@@ -125,7 +130,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     <label for="vol" style="display:block;margin-top:14px;font-size:15px;max-width:280px">Volume<input type="range" id="vol" min="0" max="1" step=".01" value=".9"></label>
   </section>
   <section id="look" class="sheet panel" hidden>
-    <div><h2>Shape</h2><div class="row" id="shapes"></div></div>
+    <div><h2>Shape</h2><div class="row" id="shapes"></div><div class="row" style="margin-top:8px"><button id="bMake" aria-expanded="false">Make a shape</button><button id="bEdit" hidden>Edit this shape</button></div></div>
     <div><h2>Colour</h2><div class="row" id="pals"></div></div>
     <div><h2>Flashing and movement</h2><div class="row"><button id="calm">Calm mode</button></div></div>
     <div><h2>Auto-show</h2><div class="row"><button id="auto">Change shapes with the music</button></div></div>
@@ -133,6 +138,16 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
     <div><h2>Reacts to</h2><div class="row" id="freq"><button data-f="0">Bass</button><button data-f="1">Mids</button><button data-f="2">Highs</button></div></div>
     <div id="sliders"></div>
     <div class="row"><button id="rand">Surprise me</button><button id="reset">Reset look</button><button id="unweave">Unravel and reweave</button></div>
+  </section>
+  <section id="maker" class="sheet panel" aria-label="Make a shape" hidden>
+    <canvas id="pad" width="600" height="600" aria-label="Drawing pad. Lines are mirrored and repeated around the centre."></canvas>
+    <div>
+      <div><h2>Make a shape</h2><p>Draw on the pad. Every line is mirrored and repeated around the centre, like a kaleidoscope. Your shapes are saved only on this device.</p></div>
+      <label for="folds">Repeats: <span id="foldsN">6</span><input type="range" id="folds" min="3" max="8" step="1"></label>
+      <div class="row" id="forms"></div>
+      <div class="row"><button id="mUndo">Undo</button><button id="mClear">Clear</button><button id="mRand">Surprise me</button></div>
+      <div class="row"><button class="main" id="mSave">Save shape</button><button id="mCancel">Cancel</button><button id="mDel" hidden>Delete shape</button></div>
+    </div>
   </section>
   <div id="dock" class="sheet">
     <button class="ico main" id="play" aria-label="Play"></button>
@@ -165,14 +180,27 @@ const PAL={
  Petal:{bg:'#4a0d2c',mid:'#7c1a48',c:['#ff5c9a','#ffc2a1','#b5ecff'],ink:'#ffeaf1',hot:'#ff8fb8',on:'#3a0820'},
  Ink:{light:1,bg:'#f3f1ec',mid:'#ffffff',c:['#101418','#b81226','#0b4f8a'],ink:'#101418',hot:'#b81226',on:'#ffffff'}
 };
-const SH=['Braid','Cortex','Layers','Spiral','Helix','Lightning','Tree','Tunnel','Jellyfish','Heart','Ocean','Butterfly','Mandala','Tornado'];
+const SH=['Braid','Cortex','Layers','Spiral','Helix','Lightning','Tree','Tunnel','Jellyfish','Heart','Ocean','Butterfly','Mandala','Tornado','Galaxy','Dragon','Fireworks'];
 const SL=[['sens','Sensitivity',.5],['dens','Fibres',.75],['glow','Glow',.5],['trail','Trails',.45],['speed','Motion',calm?.1:.5]];
 const DEF={pal:'Reef',shape:'Braid',vol:.9,freq:'111',calm:calm,seen:false,auto:false,fmt:'window'};SL.forEach(s=>DEF[s[0]]=s[2]);
 let S={...DEF};
 try{const o=JSON.parse(localStorage.getItem('neural-loom')||'{}');for(const k in DEF)if(typeof o[k]===typeof DEF[k])S[k]=o[k]}catch{}
-if(!/^[01]{3}$/.test(S.freq)||S.freq==='000')S.freq='111';if(S.pal==='Brainbow')S.pal='Prism';if(!PAL[S.pal])S.pal='Reef';if(!SH.includes(S.shape))S.shape='Braid';
+if(!/^[01]{3}$/.test(S.freq)||S.freq==='000')S.freq='111';if(S.pal==='Brainbow')S.pal='Prism';if(!PAL[S.pal])S.pal='Reef';if(!SH.includes(S.shape)){S.shape0=S.shape;S.shape='Braid'}
 const soft=()=>S.calm||!S.seen; // calm until the viewer has answered the flashing notice
 const save=()=>{try{localStorage.setItem('neural-loom',JSON.stringify(S))}catch{}};
+// Shapes people draw. A drawing is a few lines on a unit disc; it only ever appears mirrored and repeated 3 to 8 times,
+// so it becomes a flower or a star, and there is no way to enter words or pictures. Kept in this browser, shared with no one.
+const FORMS={flat:['Flat',0,0],bowl:['Bowl',.35,.55],globe:['Globe',.3,.25],tower:['Tower',.3,.18]},MAX=8;
+const cleanShape=o=>{
+  if(!o||typeof o!=='object'||!Array.isArray(o.strokes))return null;
+  const strokes=o.strokes.slice(0,12).map(l=>Array.isArray(l)?l.slice(0,90).filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)).map(([x,y])=>{const q=Math.max(1,Math.hypot(x,y));return[+(x/q).toFixed(3),+(y/q).toFixed(3)]}):[]).filter(l=>l.length>1);
+  return{id:/^my-[a-z0-9]{1,12}$/.test(o.id)?o.id:'my-'+Math.random().toString(36).slice(2,9),folds:clamp(Math.round(+o.folds||6),3,8),form:Object.hasOwn(FORMS,o.form)?o.form:'flat',strokes};
+};
+let MINE=[],draft=null;
+try{const a=JSON.parse(localStorage.getItem('neural-serenade-shapes')||'[]');if(Array.isArray(a))MINE=a.map(cleanShape).filter(o=>o&&o.strokes.length).slice(0,MAX)}catch{}
+const keepMine=()=>{try{localStorage.setItem('neural-serenade-shapes',JSON.stringify(MINE));return true}catch{return false}};
+const own=id=>id==='my-draft'?draft:MINE.find(o=>o.id===id),allShapes=()=>[...SH,...MINE.map(o=>o.id)];
+if(own(S.shape0))S.shape=S.shape0;delete S.shape0;
 const rgb=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2);
 
 /* ---------- the network ---------- */
@@ -184,7 +212,7 @@ const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),
 
 const RINGS=19,SIDE=20,GAP=.58,LONG=RINGS*GAP; // tunnel
 const BELL=140,TENT=16,TLEN=13; // jellyfish: 7 bell rings of 20, 16 tentacles of 13, 4 arms of 8
-const AIM={Helix:[.35,.12,1],Lightning:[.18,.06,1],Tunnel:[0,0,1],Jellyfish:[.4,.1,0],Tree:[.3,.06,0],Heart:[.3,.05,1],Ocean:[0,.42,1],Butterfly:[.3,.4,1],Mandala:[0,0,1],Tornado:[.4,.12,0]}; // yaw, pitch, sway instead of spin
+const AIM={Helix:[.35,.12,1],Lightning:[.18,.06,1],Tunnel:[0,0,1],Jellyfish:[.4,.1,0],Tree:[.3,.06,0],Heart:[.3,.05,1],Ocean:[0,.42,1],Butterfly:[.3,.4,1],Mandala:[0,0,1],Tornado:[.4,.12,0],Galaxy:[.5,.85,0],Dragon:[.3,.16,1],Fireworks:[0,.03,1]}; // yaw, pitch, sway instead of spin
 function sprout(R){ // the tree: [x,y,z,pitch,parent,depth], every parent before its children
   const t=[],j=a=>(R()-.5)*a,add=(x,y,z,b,p,d)=>t.push([x,y,z,b,p,d])-1;
   let last=-1;for(let i=0;i<6;i++)last=add(j(.06),-1.2+i*.17,j(.06),.02+i*.02,last,0);
@@ -205,13 +233,66 @@ const ringOf=i=>{let r=0;while(PAT[r+1]<=i)r++;return r};
 const WING=164,HB=38; // butterfly: per side 10 spokes of 10 above and 8 of 8 below, then body and feelers. heart: 10 slices of 38
 const hist=Array.from({length:21},()=>new Float32Array(20));let histT=0; // ocean: the last moments of sound, newest first
 const wave=(c,row)=>{const k=row-histT/.07;if(k<=0)return hist[0][c];const a=Math.min(19,Math.floor(k)),q=Math.min(1,k-a);return hist[a][c]*(1-q)+hist[a+1][c]*q};
-let wood=null;
+let wood=null,mine=null;
+function craft(o){ // spreads the neurons along the lines of one wedge, then mirrors and repeats it
+  const copies=o.folds*2,each=Math.floor((N-8)/copies),lens=o.strokes.map(l=>l.slice(1).reduce((a,p,i)=>a+Math.hypot(p[0]-l[i][0],p[1]-l[i][1]),0)),all=lens.reduce((a,b)=>a+b,0)||1;
+  const use=o.strokes.map((l,i)=>[l,Math.max(2,Math.round(each*lens[i]/all)),lens[i]]).sort((a,b)=>b[2]-a[2]);
+  const dots=[];for(const [l,n,len] of use){let k=0,gone=0;for(let i=0;i<n&&dots.length<each;i++){const at=len*i/(n-1);while(k<l.length-2&&gone+Math.hypot(l[k+1][0]-l[k][0],l[k+1][1]-l[k][1])<at){gone+=Math.hypot(l[k+1][0]-l[k][0],l[k+1][1]-l[k][1]);k++}
+    const s=Math.hypot(l[k+1][0]-l[k][0],l[k+1][1]-l[k][1])||1,q=clamp((at-gone)/s);dots.push([l[k][0]*(1-q)+l[k+1][0]*q,l[k][1]*(1-q)+l[k+1][1]*q,i>0])}}
+  const pts=[],links=[];
+  for(let c=0;c<copies;c++)dots.forEach(([x,y,go],i)=>{
+    const q=Math.min(1,Math.hypot(x,y)),t=Math.atan2(x,y)*(c%2?-1:1)+(c>>1)/o.folds*6.283;let p;
+    if(o.form==='globe'){const a=.08+q*2.95;p=[1.35*Math.sin(a)*Math.sin(t),1.35*Math.cos(a),1.35*Math.sin(a)*Math.cos(t)]}
+    else if(o.form==='tower')p=[(.75+.25*Math.cos(q*6))*Math.sin(t),-1.35+q*2.7,(.75+.25*Math.cos(q*6))*Math.cos(t)];
+    else p=[1.7*q*Math.sin(t),1.7*q*Math.cos(t),o.form==='bowl'?.55-1.1*q*q:0];
+    if(go)links.push([pts.length-1,pts.length]);pts.push([...p,clamp(q*.97+.01)]);
+  });
+  const real=pts.length;while(pts.length<N){const k=pts.length-real,t=k*2.4,q=.03*Math.sqrt(k%40),top=o.form==='globe'?1.35:o.form==='tower'?-1.35:0;pts.push(o.form==='globe'||o.form==='tower'?[q*Math.cos(t),top,q*Math.sin(t),.02]:[q*Math.cos(t),q*Math.sin(t),o.form==='bowl'?.55:0,.02])}
+  return{pts,links,real,spin:o.form==='flat'||o.form==='bowl'};
+}
+// dragon: 40 body slices of 5, 20 back spines, 2 wings of 4 fingers x 8, head of 96. Its pose is worked out from the time and the sound.
+const SLICE=40,SPINE=200,WINGS=220,SKULL=284;
+const HEADLINES=(()=>{ // drawn facing right: [x,y,z] lines; jaw, whisker and fire lines move
+  const along=(p,n)=>Array.from({length:n},(_,i)=>{const t=i/(n-1)*(p.length-1),k=Math.min(p.length-2,Math.floor(t)),q=t-k;return p[k].map((v,c)=>v*(1-q)+p[k+1][c]*q)}),both=(p,n,w)=>[1,-1].map(z=>({w,pts:along(p.map(([x,y,d])=>[x,y,d*z]),n)}));
+  return[...both([[-.28,.1,.1],[-.12,.2,.13],[.04,.19,.12],[.18,.11,.08],[.4,.12,.06],[.52,.07,.03],[.48,.01,.05],[.2,.0,.09],[-.04,-.02,.11]],14,'skull'),
+    ...both([[-.04,-.03,.1],[.2,-.05,.08],[.42,-.03,.03],[.3,-.1,.05],[-.2,-.12,.09]],10,'jaw'),
+    ...both([[-.1,.19,.08],[-.24,.32,.12],[-.42,.4,.16],[-.62,.38,.2]],8,'horn'),...both([[.44,.03,.05],[.5,-.05,.16],[.3,-.2,.26],[0,-.3,.34]],8,'whisker'),
+    {w:'eye',pts:[[.05,.13,.12],[.05,.13,-.12]]},...both([[.4,-.01,.01],[1.3,-.1,.16]],7,'fire')];
+})();
+const HEADAT=HEADLINES.flatMap((l,g)=>l.pts.map((p,k)=>({p,w:l.w,g,k,n:l.pts.length})));
+const spineAt=(q,T)=>[1.02-3.5*q+.12*Math.sin(q*9-T*1.2),.42*Math.sin(q*7.2-T*1.7)*(.35+q*.9)+.1*Math.sin(T*.8),.5*Math.sin(q*5-T*1.1)*(.2+q)];
+const girth=q=>q<.1?.1+q*.7:q<.35?.17+.05*Math.sin((q-.1)*12.5):.17*(1-(q-.35)/.65)**.8+.012;
+function dragon(i,T,A,m){
+  const bs=A.bass*(.3+m);
+  if(i<WINGS){
+    const ring=i<SPINE,k=ring?Math.floor(i/5):(i-SPINE)*2,q=k/(SLICE-1),c=spineAt(q,T),n=spineAt(q+.02,T),dx=n[0]-c[0],dy=n[1]-c[1],l=Math.hypot(dx,dy)||1,up=[dy/l,-dx/l],a=ring?(i%5)/5*6.283+1.57:1.57,g=ring?girth(q)*(1+.35*bs*(1-q)):girth(q)+.13*(1-q*.8);
+    return[c[0]+up[0]*g*Math.sin(a),c[1]+up[1]*g*Math.sin(a),c[2]+g*Math.cos(a)];
+  }
+  if(i<SKULL){
+    const k=i-WINGS,side=k<32?1:-1,f=Math.floor(k%32/8),d=(k%8+1)/8,c=spineAt(.24+f*.012,T),flap=.5+(.22+.4*m)*Math.sin(T*2.3-d*.7)+.45*bs,len=(1.75-f*.17)*d,back=.05+f*.3+.18*d;
+    return[c[0]-len*Math.sin(back)+.12,c[1]+.12+len*Math.cos(back)*Math.sin(flap),c[2]+side*(.08+len*Math.cos(back)*Math.cos(flap))];
+  }
+  const h=HEADAT[i-SKULL],c=spineAt(0,T),tilt=.12*Math.sin(T*.9)+.15*bs;let[x,y,z]=h.p;const d=h.k/(h.n-1);
+  if(h.w==='jaw'){const o=-(.12+.5*clamp(A.level*1.6+cam.thump*.4)),a=x+.04;y+=a*Math.sin(o);x=-.04+a*Math.cos(o)}
+  if(h.w==='whisker'){y+=.12*d*Math.sin(T*2.2-d*4);x-=.1*d}
+  if(h.w==='fire'){const go=.06+.72*clamp(A.treb*1.5+cam.thump*.25);x=.42+(x-.4)*go;y=y*go-.06+.07*d*Math.sin(T*9-d*7+h.g);z=z*go+.05*d*Math.sin(T*7+d*5+h.g)}
+  x*=1.95;y*=1.95;z*=1.8;return[c[0]+.34+x*Math.cos(tilt)-y*Math.sin(tilt),c[1]+x*Math.sin(tilt)+y*Math.cos(tilt)+.02,c[2]+z];
+}
+const still={bass:0,level:0,treb:0};
+// fireworks: 8 shells of 47 neurons (a heart, then 23 rays with a middle and a tip), each listening to its own four bands
+const SHELL=47;let shells=[];
+function launch(k,power){
+  const h=shells[k];if(!h||h.t<(soft()?1.8:.75))return;
+  h.t=0;h.x=(k-3.5)*.52+(Math.random()-.5)*.4;h.y=-.65+Math.random()*1.6;h.z=(Math.random()-.5)*1.4;h.size=(.62+.5*power)*(1.15-k*.045);h.turn=Math.random()*6.283;
+}
+const glowOf=h=>h.t>3?0:Math.exp(-h.t*1.15)*(h.t<.1?h.t/.1:1);
 const COLS=32,DEEP=10;let made='Braid',cols=[];
 function place(shape,R){ // where each neuron sits, and which pitch (0 low, 1 high) it hears
-  wood=shape==='Tree'?sprout(R):null;let wx=0,wz=0,reach=0;const j=a=>(R()-.5)*a,a1=R()*6.28,k=2+Math.floor(R()*3);
+  wood=shape==='Tree'?sprout(R):null;mine=own(shape)?craft(own(shape)):null;let wx=0,wz=0,reach=0;const j=a=>(R()-.5)*a,a1=R()*6.28,k=2+Math.floor(R()*3);
   for(let i=0;i<N;i++){
     let x,y,z,b;
-    if(shape==='Braid'){
+    if(mine){[x,y,z,b]=mine.pts[i];
+    }else if(shape==='Braid'){
       const s=i%5,u=(Math.floor(i/5)+R()*.7)/(N/5)*6.283,w=u*k+s*6.283/5+Math.sin(u*2+a1)*.5,r=.42+.12*Math.sin(u*3+s);
       const q=1.35+r*Math.cos(w);
       x=q*Math.cos(u)*1.12;y=q*Math.sin(u)*.86;z=r*Math.sin(w)*1.5+.25*Math.sin(u*2+a1);b=(s+R()*.9)/5;
@@ -227,6 +308,16 @@ function place(shape,R){ // where each neuron sits, and which pitch (0 low, 1 hi
       const v=(i>>1)/(N/2-1),w=v*6.283*3.6+(i%2)*2.5;
       x=(v-.5)*4.5;y=.8*Math.cos(w);z=.8*Math.sin(w);b=v;
     }else if(shape==='Tree'){[x,y,z,b]=wood[i];
+    }else if(shape==='Galaxy'){ // a bright bulge, two long arms, and stars scattered between them
+      if(i<90){const c=1-2*R(),t=R()*6.283,q=.42*R()**.6,sn=Math.sqrt(1-c*c);x=q*sn*Math.cos(t);z=q*sn*Math.sin(t);y=q*c*.7;b=q*.45}
+      else if(i<330){const k=i-90,v=(k>>1)/119,t=(k%2)*Math.PI+v*5.4+j(.28),q=.36+1.75*v**.85+j(.1);x=q*Math.cos(t);z=q*Math.sin(t);y=j(.12);b=.2+.75*v}
+      else{const t=R()*6.283,q=.7+1.5*R();x=q*Math.cos(t);z=q*Math.sin(t);y=j(.5);b=.5+.5*R()}
+      b=clamp(b);
+    }else if(shape==='Dragon'){[x,y,z]=dragon(i,0,still,.5);const h=i>=SKULL?HEADAT[i-SKULL].w:'';b=i<WINGS?clamp((i<SPINE?Math.floor(i/5):(i-SPINE)*2)/SLICE*.62+.04):i<SKULL?.45+.4*((i-WINGS)%8)/8:h==='fire'?.97:h==='eye'?.9:.12;
+    }else if(shape==='Fireworks'){
+      const k=Math.min(7,Math.floor(i/SHELL)),q=i-k*SHELL,n=(q-1)>>1,c=1-2*(n+.5)/23,t=n*2.39996,sn=Math.sqrt(1-c*c),far=q?(q%2?.55:1):0;
+      x=far*sn*Math.cos(t);y=far*c;z=far*sn*Math.sin(t);b=clamp((k+.5)/8);
+
     }else if(shape==='Heart'){
       const h=(Math.floor(i/HB)+.5)/5-1,t=(i%HB)/HB*6.283,k=Math.sqrt(1-h*h*.92)*.092;
       x=16*Math.sin(t)**3*k;y=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*k+.15;z=h*.75;b=clamp((y+1.45)/2.7);
@@ -257,11 +348,11 @@ function place(shape,R){ // where each neuron sits, and which pitch (0 low, 1 hi
       const v=(i+.5)/N,arm=i%k,r=.18+1.75*v**.7,t=arm*6.283/k+r*2.3+j(.55);
       x=r*Math.cos(t);z=r*Math.sin(t);y=j(.5)*(1.4-r*.5)+.12*Math.sin(r*4);b=clamp(v+j(.1));
     }
-    const q=shape==='Tree'||shape==='Mandala'||shape==='Ocean'?0:'Helix Tunnel Jellyfish Heart Butterfly Tornado'.includes(shape)?.02:.08;tgt[i*3]=x+j(q);tgt[i*3+1]=y+j(q);tgt[i*3+2]=z+j(q);band[i]=clamp(b,0,.999);
+    const q=mine||shape==='Tree'||'Mandala Ocean Dragon Fireworks'.includes(shape)?0:'Helix Tunnel Jellyfish Heart Butterfly Tornado Galaxy'.includes(shape)?.02:.08;tgt[i*3]=x+j(q);tgt[i*3+1]=y+j(q);tgt[i*3+2]=z+j(q);band[i]=clamp(b,0,.999);
   }
 }
 function build(sd,shape,woven){
-  const R=rng(sd);place(shape,R);made=shape;cols=[];
+  const R=rng(sd);place(shape,R);made=mine?'Mine':shape;if(mine){const o=FORMS[own(shape).form];AIM.Mine=[o[1],o[2],mine.spin?1:0]}cols=[];shells=shape==='Fireworks'?Array.from({length:8},(_,k)=>({t:woven&&k%3===0?.4+k*.1:9,x:(k-3.5)*.5,y:.5+(k%3)*.3,z:0,size:.9,turn:k})):[];
   edges=[];out=Array.from({length:N},()=>[]);const seen=new Set;
   const link=(i,j,rank,bend)=>{
     const key=i<j?i*N+j:j*N+i;if(seen.has(key))return;seen.add(key);
@@ -304,6 +395,20 @@ function build(sd,shape,woven){
     if(o<10){const w=PET[o+1],at=(k+(o%2)*.5)/n*w-((o+1)%2)*.5;for(const q of [Math.floor(at+1e-6),Math.ceil(at-1e-6)])tie(i,PAT[o+1]+(q%w+w)%w,.2,0,2)}}
   if(shape==='Tornado')for(let i=0;i<N;i++){const h=Math.floor(i/SIDE),k=i%SIDE;
     tie(i,h*SIDE+(k+1)%SIDE,.3,.1,3);if(h<RINGS-1){if(k%2===0)tie(i,i+SIDE,.25,.2,3);if(R()<.4)link(i,(h+1)*SIDE+(k+1+Math.floor(R()*3))%SIDE,R(),.5)}}
+  const near=(from,to,n,floor,max)=>{for(let i=from;i<to;i++){const d=[];for(let q=from;q<to;q++)if(q!==i)d.push([Math.hypot(tgt[i*3]-tgt[q*3],tgt[i*3+1]-tgt[q*3+1],tgt[i*3+2]-tgt[q*3+2]),q]);d.sort((a,b)=>a[0]-b[0]);for(const [l,q] of d.slice(0,n))if(l<max){const e=link(i,q,floor?0:R(),.5);if(e&&floor)e.floor=floor}}};
+  if(mine){
+    for(const [a,b] of mine.links)tie(a,b,.5,.08,4);
+    for(let i=0;i<mine.real;i++){let best=[],max=.34;for(let q=0;q<N;q++)if(Math.abs(q-i)>1){const l=Math.hypot(tgt[i*3]-tgt[q*3],tgt[i*3+1]-tgt[q*3+1],tgt[i*3+2]-tgt[q*3+2]);if(l<max)best.push([l,q])}best.sort((a,b)=>a[0]-b[0]);for(const [,q] of best.slice(0,2))link(i,q,R()*.95,.4)}
+  }
+  if(shape==='Galaxy'){near(0,90,3,.16,9);for(let i=90;i<328;i++)tie(i,i+2,.3,.4,3);near(90,N,2,0,.5);for(let k=0;k<2;k++)tie(k*7,90+k,.3,.3,3)}
+  if(shape==='Dragon'){
+    for(let k=0;k<SLICE;k++)for(let a=0;a<5;a++){const i=k*5+a;if(k%2===0)tie(i,k*5+(a+1)%5,.3,.1,3);if(k<SLICE-1)tie(i,i+5,a===0?.62:.4,.1,4)}
+    for(let k=0;k<20;k++){tie(k*10,SPINE+k,.5,0,4);if(k<19)tie(SPINE+k,(k+1)*10,.3,.1,4)}
+    for(let g=0;g<2;g++)for(let f=0;f<4;f++)for(let d=0;d<8;d++){const i=WINGS+g*32+f*8+d;if(!d)tie(45+(g?1:4),i,.6,.1,4);else tie(i-1,i,.58-f*.06,.05,4);if(f<3&&d>0)tie(i,i+8,d===7?.5:.16,.25,3)}
+    for(let i=0;i<HEADAT.length;i++){const h=HEADAT[i],q=SKULL+i;if(h.k&&h.w!=='eye')tie(q-1,q,h.w==='fire'?.5:h.w==='whisker'?.35:.72,h.w==='fire'?.3:0,5)}
+    for(const [a,b] of [[0,14],[4,18],[8,22],[28,38],[33,43],[48,2],[56,16]])tie(SKULL+a,SKULL+b,.45,0,3);tie(0,SKULL+1,.6,0,3);tie(2,SKULL+13,.5,0,3);tie(3,SKULL+27,.5,0,3);
+  }
+  for(let k=0;k<shells.length;k++)for(let n=0;n<23;n++){const o=k*SHELL;for(const [a,b] of [[o,o+1+n*2],[o+1+n*2,o+2+n*2]]){const e=link(a,b,0,.12);e.shell=k;e.g=1;e.w=0}}
   if(shape==='Jellyfish'){
     for(let i=0;i<BELL;i++){const l=Math.floor(i/20),k=i%20;
       if(l>0)tie(i,l*20+(k+1)%20,l===6?.5:.18,.1,2);
@@ -322,7 +427,7 @@ function build(sd,shape,woven){
   }
   for(let i=0;i<N;i++){
     nseed[i]=R();rest[i]=0;charge[i]=0;
-    if(AIM[shape]&&!storm||storm&&i<COLS*DEEP&&i%DEEP)continue;
+    if((mine||AIM[shape])&&!storm||storm&&i<COLS*DEEP&&i%DEEP)continue;
     const d=[];
     for(let j=0;j<N;j++)if(j!==i&&!(storm&&j<COLS*DEEP&&j%DEEP)){
       const x=tgt[i*3]-tgt[j*3],y=tgt[i*3+1]-tgt[j*3+1],z=tgt[i*3+2]-tgt[j*3+2];
@@ -337,6 +442,7 @@ function build(sd,shape,woven){
 function strike(c,s){const e=cols[c]&&cols[c][0];if(e&&(s>.4?e.w<.45&&!(e.bolt&&e.p>=0):e.p<0&&e.w<.3))bolt(e,s,0)}
 function bolt(e,s,p){e.p=p;e.s=s;e.rev=false;e.bolt=s>.4;if(e.bolt){e.seed=Math.random()*6.283;e.w=Math.min(1,.35+s*.65);e.g=p}}
 function fire(i,s){
+  if(shells.length)return launch(Math.min(7,Math.floor(i/SHELL)),s);
   if(cols.length){act[i]=1.2;return strike(Math.min(COLS-1,Math.floor(band[i]*COLS)),s)}
   if(rest[i]>0)return;rest[i]=.16;act[i]=Math.min(1.5,act[i]+s);
   for(const k of out[i]){const e=edges[k];
@@ -355,18 +461,21 @@ function step(dt,A){
     rest[i]-=dt;charge[i]*=Math.exp(-dt*3);
     const b=Math.floor(band[i]*NB),v=A.b[b]*(.55+.45*nseed[i])*(cols.length&&i<COLS*DEEP?.3:1);
     act[i]=Math.max(act[i]*fall,v);
-    if(cols.length)continue;
+    if(cols.length||shells.length)continue;
     if(A.on[b]>0&&Math.random()<.5)fire(i,.5+.5*A.on[b]);
     if(charge[i]>.75){charge[i]=0;fire(i,.55)}
   }
   if(cols.length&&!(swap>0))for(let c=0;c<COLS;c++){ // hits strike as bolts, held notes fall as drops
     if(A.on[c]>0)strike(c,.5+.5*A.on[c]);else if(Math.random()<A.b[c]*dt*3)strike(c,.35);
   }
+  for(const h of shells)h.t+=dt;
+  if(shells.length&&!(swap>0))for(let b=0;b<NB;b++)if(A.on[b]>0)launch(b>>2,A.on[b]);
   let sum=0,cnt=0;for(const e of edges)if(e.rank<=S.dens){sum+=e.w;cnt++}
   mean=sum/(cnt||1); // thick webs thin out faster, so only the busiest fibres stay strong
   const grow=dt*(.35+1.6*A.level),live=A.live;
   for(const e of edges){
     if(swap>0){e.g*=Math.exp(-dt*8);e.w*=Math.exp(-dt*4);continue}
+    if(e.shell!==undefined){const h=shells[e.shell];e.g=1;e.w=.75*glowOf(h);continue}
     if(e.col!==undefined){
       if(live)e.w+=(.06+.1*A.b[e.col]-e.w)*(1-Math.exp(-dt*(e.w>.1?3.4:1)));
       if(e.p<0){e.g=Math.min(1,e.g+dt*2);continue}
@@ -571,16 +680,17 @@ addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').hidden=true;if(
 const show={t:0,n:0,bag:[],fast:0,slow:0};
 function autoShow(dt){
   show.fast+=(A.raw-show.fast)*(1-Math.exp(-dt/.6));show.slow+=(A.raw-show.slow)*(1-Math.exp(-dt/6));
-  if(!S.auto||!S.seen||idle||!A.live)return;
+  if(!S.auto||!S.seen||idle||!A.live||draft)return;
   show.t+=dt;const slowly=S.calm?2:1,turn=Math.abs(show.fast-show.slow)>.07,hit=A.hit;
   if(!(show.t>8*slowly&&turn&&hit||show.t>15*slowly&&hit||show.t>21*slowly))return;
-  if(!show.bag.length)show.bag=SH.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(x=>x!==S.shape);
+  if(!show.bag.length)show.bag=allShapes().map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]).filter(x=>x!==S.shape);
   if(++show.n%2===0)S.pal=any(Object.keys(PAL).filter(k=>k!==S.pal&&!PAL[k].light===!PAL[S.pal].light)); // never jumps between dark and light
-  shape(show.bag.pop());
+  let next=show.bag.pop();if(!allShapes().includes(next))next=any(SH);shape(next);
 }
 
 /* ---------- look panel ---------- */
-$('shapes').innerHTML=SH.map(s=>`<button data-s="${s}">${s}</button>`).join('');
+const nameOf=id=>SH.includes(id)?id:'Mine '+(MINE.findIndex(o=>o.id===id)+1);
+const listShapes=()=>$('shapes').innerHTML=allShapes().map(s=>`<button data-s="${s}">${nameOf(s)}</button>`).join('');listShapes();
 $('pals').innerHTML=Object.entries(PAL).map(([n,p])=>`<button data-p="${n}"><i style="background:conic-gradient(${p.c[0]} 33%,${p.c[1]} 0 66%,${p.c[2]} 0);box-shadow:0 0 0 3px ${p.bg}"></i>${n}</button>`).join('');
 $('sliders').innerHTML=SL.map(([k,l])=>`<label for="s-${k}">${l}<input type="range" id="s-${k}" min="0" max="1" step=".01"></label>`).join('');
 let P,PT; // colours on screen, and the ones they are gliding to
@@ -591,6 +701,7 @@ function look(){
   document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===S.shape));
   document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===S.pal));
   $('auto').setAttribute('aria-pressed',S.auto);document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.fmt));
+  $('bEdit').hidden=SH.includes(S.shape);
   $('calm').setAttribute('aria-pressed',S.calm);
   document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',S.freq[b.dataset.f]==='1'));
   for(const [k] of SL){$('s-'+k).value=S[k];$('s-'+k).style.setProperty('--v',S[k]*100+'%')}
@@ -608,13 +719,55 @@ $('fmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(rec)retu
 const setAuto=on=>{S.auto=on;show.t=0;look();say(on?'Auto-show is on. Shapes and colours will change with the music.':'Auto-show is off.',3000)};
 $('auto').onclick=()=>setAuto(!S.auto);
 const any=a=>a[Math.floor(Math.random()*a.length)];
-$('rand').onclick=()=>{S.pal=any(Object.keys(PAL).filter(k=>k!==S.pal));S.dens=.45+Math.random()*.55;S.glow=.25+Math.random()*.6;S.trail=Math.random()*.85;S.shape=any(SH);cam.aim=3.5;reweave(Math.random()*1e9|0,true);look()};
+$('rand').onclick=()=>{S.pal=any(Object.keys(PAL).filter(k=>k!==S.pal));S.dens=.45+Math.random()*.55;S.glow=.25+Math.random()*.6;S.trail=Math.random()*.85;S.shape=any(allShapes());cam.aim=3.5;reweave(Math.random()*1e9|0,true);look()};
 $('reset').onclick=()=>{const v=S.vol,s=S.shape;S={...DEF,vol:v,calm:S.calm,seen:S.seen};if(s!==S.shape)reweave(seed,true);look()};
 $('unweave').onclick=()=>reweave(seed,idle);
-const panel=id=>{for(const [b,p] of [['bMusic','music'],['bLook','look'],['bHelp','help']]){const o=p===id&&$(p).hidden;$(p).hidden=!o;$(b).setAttribute('aria-expanded',o)}const open=!['music','look','help'].every(i=>$(i).hidden);$('hero').hidden=!S.seen||!idle||open;$('gate').hidden=S.seen||open};
+const PANELS=[['bMusic','music'],['bLook','look'],['bHelp','help'],['bMake','maker']],opened=()=>PANELS.some(p=>!$(p[1]).hidden);
+const panel=id=>{if(draft&&id!=='maker')dropDraft();for(const [b,p] of PANELS){const o=p===id&&$(p).hidden;$(p).hidden=!o;$(b).setAttribute('aria-expanded',o)}const open=opened();$('hero').hidden=!S.seen||!idle||open;$('gate').hidden=S.seen||open};
 $('bHelp').onclick=()=>panel('help');$('calm').onclick=()=>{S.calm=!S.calm;look()};
 const agree=c=>{S.calm=c;S.seen=true;look();panel('');$('pick').focus({preventScroll:true})};
 $('goCalm').onclick=()=>agree(true);$('goFull').onclick=()=>agree(false);$('helpTab').hidden=!canTab;
+// the shape maker
+let before='Braid',editing=null,line=null;
+$('forms').innerHTML=Object.entries(FORMS).map(([k,f])=>`<button data-form="${k}">${f[0]}</button>`).join('');
+function dropDraft(){draft=null;line=null;if(S.shape==='my-draft'){S.shape=before;cam.aim=3.5;reweave(seed,true);look()}}
+function trace(live){ // redraw the pad, and weave the drawing on the big picture once a line is finished
+  const c=$('pad'),x=c.getContext('2d'),w=c.width/2,ink=getComputedStyle(document.body).color,hot=getComputedStyle($('mSave')).backgroundColor;
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.translate(w,w);x.lineCap=x.lineJoin='round';
+  x.strokeStyle=ink;x.globalAlpha=.16;x.lineWidth=2;for(let k=0;k<draft.folds;k++){const a=(k+.5)/draft.folds*6.283;x.beginPath();x.moveTo(0,0);x.lineTo(Math.sin(a)*w*.96,-Math.cos(a)*w*.96);x.stroke()}
+  x.beginPath();x.arc(0,0,w*.96,0,7);x.stroke();
+  const lines=line?[...draft.strokes,line]:draft.strokes;
+  for(let k=0;k<draft.folds*2;k++)for(const l of lines){x.save();x.rotate((k>>1)/draft.folds*6.283);if(k%2)x.scale(-1,1);x.globalAlpha=k?.75:1;x.strokeStyle=k?ink:hot;x.lineWidth=k?5:8;x.beginPath();l.forEach(([a,b],i)=>i?x.lineTo(a*w*.96,-b*w*.96):x.moveTo(a*w*.96,-b*w*.96));x.stroke();x.restore()}
+  x.globalAlpha=1;if(!lines.length){x.fillStyle=ink;x.font='600 38px "Familjen Grotesk",sans-serif';x.textAlign='center';x.fillText('Draw here',0,12)}
+  $('folds').value=draft.folds;$('folds').style.setProperty('--v',(draft.folds-3)/5*100+'%');$('foldsN').textContent=draft.folds;
+  document.querySelectorAll('[data-form]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.form===draft.form));$('mSave').disabled=$('mUndo').disabled=$('mClear').disabled=!draft.strokes.length;
+  if(live&&draft.strokes.length){S.shape='my-draft';cam.aim=3.5;reweave(seed,true);look()}
+}
+const pick3=()=>Array.from({length:2+Math.floor(Math.random()*2)},()=>{ // a few smooth petals and hooks
+  const a=Math.random()*.5,q=.1+Math.random()*.3,far=.6+Math.random()*.4,b=(Math.random()-.3)*1.1,curl=Math.random()*2.4;return Array.from({length:22},(_,i)=>{const t=i/21,d=q+(far-q)*Math.sin(t*(1.6+curl*.5)),g=a+b*t+.25*Math.sin(t*3+curl);return[+(d*Math.sin(g)).toFixed(3),+(d*Math.cos(g)).toFixed(3)]})});
+function make(id){
+  if(!$('maker').hidden)return panel('');
+  if(!id&&MINE.length>=MAX)return say('You can keep '+MAX+' shapes. Delete one to make room.',5000);
+  before=S.shape;editing=id||null;const o=id&&own(id);draft={id:'my-draft',folds:o?o.folds:6,form:o?o.form:'flat',strokes:o?o.strokes.map(l=>l.map(p=>[...p])):[]};
+  $('mDel').hidden=!id;panel('maker');trace(false);
+}
+$('bMake').onclick=()=>make();$('bEdit').onclick=()=>make(S.shape);
+const spot=e=>{const b=$('pad').getBoundingClientRect(),x=((e.clientX-b.left)/b.width*2-1)/.96,y=(1-(e.clientY-b.top)/b.height*2)/.96,q=Math.max(1,Math.hypot(x,y));return[+(x/q).toFixed(3),+(y/q).toFixed(3)]};
+$('pad').onpointerdown=e=>{if(!draft)return;if(draft.strokes.length>=12)return say('That is the most lines one shape can hold.',3000);e.preventDefault();$('pad').setPointerCapture(e.pointerId);line=[spot(e)];trace()};
+$('pad').onpointermove=e=>{if(!line)return;const p=spot(e),l=line.at(-1);if(Math.hypot(p[0]-l[0],p[1]-l[1])<.03||line.length>=90)return;line.push(p);trace()};
+$('pad').onpointerup=$('pad').onpointercancel=()=>{if(!line)return;const l=line;line=null;if(l.length>1)draft.strokes.push(l);trace(l.length>1)};
+$('folds').oninput=e=>{draft.folds=+e.target.value;trace(false)};$('folds').onchange=()=>trace(true);
+$('forms').onclick=e=>{const b=e.target.closest('button');if(b){draft.form=b.dataset.form;trace(true)}};
+$('mUndo').onclick=()=>{draft.strokes.pop();trace(true)};$('mClear').onclick=()=>{draft.strokes=[];trace(false)};
+$('mRand').onclick=()=>{draft.strokes=pick3();draft.folds=3+Math.floor(Math.random()*6);draft.form=any(Object.keys(FORMS));trace(true)};
+$('mSave').onclick=()=>{
+  const o=cleanShape({...draft,id:editing||''});if(!o||!o.strokes.length)return;
+  const at=MINE.findIndex(m=>m.id===editing);if(at<0)MINE.push(o);else MINE[at]=o;const ok=keepMine();
+  before=o.id;listShapes();panel('');say(ok?nameOf(o.id)+' is saved. Find it under Look.':'This browser is blocking storage, so the shape will be gone after a reload.',5000);
+};
+$('mCancel').onclick=()=>panel('look');
+$('mDel').onclick=()=>{if($('mDel').dataset.sure!=='1'){$('mDel').dataset.sure='1';$('mDel').textContent='Tap again to delete';setTimeout(()=>{$('mDel').dataset.sure='';$('mDel').textContent='Delete shape'},4000);return}
+  $('mDel').dataset.sure='';$('mDel').textContent='Delete shape';MINE=MINE.filter(o=>o.id!==editing);keepMine();before='Braid';listShapes();if(S.shape!=='my-draft'){S.shape='my-draft'}panel('look')};
 $('bMusic').onclick=()=>panel('music');$('bLook').onclick=()=>panel('look');
 
 /* ---------- drawing ---------- */
@@ -715,7 +868,7 @@ function draw(dt){
   cam.punch+=(A.beat*m*.28-cam.punch)*(1-Math.exp(-dt*16));
   const as=W/H,small=!rec&&(!$('hero').hidden||!$('gate').hidden),fit=as<1&&made!=='Tunnel'?1+(1/as-1)*.62:1;fd2=(cam.dist+(small?(as<1?.5:1.5):0))*fit-cam.punch;
   if(rec)cam.off=.05; // recordings keep one steady framing, whatever panels are open
-  else cam.off+=((small?(as<1?.42:.44):$('look').hidden&&$('music').hidden&&$('help').hidden?.05:.36)-cam.off)*(1-Math.exp(-dt*3));
+  else cam.off+=((small?(as<1?.42:.44):!opened()?.05:.36)-cam.off)*(1-Math.exp(-dt*3));
   const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp=Math.sin(cam.pitch);
   rot.set([cy,sy*sp,-sy*cp, 0,cp,sp, sy,-cy*sp,cy*cp]);
   const camU=u=>{gl.uniformMatrix3fv(u.uR,false,rot);gl.uniform1f(u.uD,fd2);gl.uniform1f(u.uF,1.9);gl.uniform1f(u.uAs,as);gl.uniform1f(u.uOff,cam.off);gl.uniform1f(u.uT,T);gl.uniform3fv(u.uC,P.c);gl.uniform1f(u.uPx,2/H);gl.uniform1f(u.uL,P.light)};
@@ -729,6 +882,16 @@ function draw(dt){
     if(made==='Tunnel'){ // rings stream towards the viewer and rejoin at the far end; walls push in with their pitch
       const z=near-LONG+((pos[i*3+2]+cam.fly)%LONG+LONG)%LONG,c=near-z,g=1-.3*sway[Math.floor(band[i]*NB)];
       B[o]=pos[i*3]*g+.013*c*c*Math.sin(T*.31);B[o+1]=pos[i*3+1]*g+.01*c*c*Math.cos(T*.23);B[o+2]=z;
+    }else if(made==='Mine'){
+      const b=sway[Math.floor(band[i]*NB)],g=1+.2*b*(.4+m)+.08*cam.thump,x=pos[i*3]*g,y=pos[i*3+1],z=pos[i*3+2];
+      if(mine&&mine.spin){const a=T*.13+.16*Math.sin(T*.4+band[i]*4),cs=Math.cos(a),sn=Math.sin(a);B[o]=x*cs-y*g*sn;B[o+1]=x*sn+y*g*cs;B[o+2]=z+.3*b}
+      else{B[o]=x;B[o+1]=y*(1+.05*cam.thump);B[o+2]=z*g}
+    }else if(made==='Dragon'){const d=dragon(i,T,A,m);for(let c=0;c<3;c++)B[o+c]=d[c]+pos[i*3+c]-tgt[i*3+c]
+    }else if(shells.length){
+      const h=shells[Math.min(7,Math.floor(i/SHELL))],go=h.size*(1-Math.exp(-h.t*3.4)),x=tgt[i*3],y=tgt[i*3+1],z=tgt[i*3+2],cs=Math.cos(h.turn),sn=Math.sin(h.turn),far=Math.hypot(x,y,z);
+      B[o]=h.x+(x*cs-z*sn)*go;B[o+1]=h.y+y*go-.2*h.t*h.t*(.5+far*.5);B[o+2]=h.z+(x*sn+z*cs)*go;
+    }else if(made==='Galaxy'){const q=Math.hypot(pos[i*3],pos[i*3+2]),a=T*.22+.16*Math.sin(T*.3-q*1.6),cs=Math.cos(a),sn=Math.sin(a),g=i<90?1+.6*A.bass*(.3+m)+.15*cam.thump:1+.1*sway[Math.floor(band[i]*NB)];
+      B[o]=(pos[i*3]*cs-pos[i*3+2]*sn)*g;B[o+2]=(pos[i*3]*sn+pos[i*3+2]*cs)*g;B[o+1]=pos[i*3+1]*g+.16*sway[Math.floor(band[i]*NB)]*Math.sin(q*5-T*2)
     }else if(made==='Heart'){const g=1+.13*cam.thump+.16*A.bass*(.3+m);B[o]=pos[i*3]*g;B[o+1]=pos[i*3+1]*g;B[o+2]=pos[i*3+2]*g*1.05
     }else if(made==='Ocean'){const c=i%20,w=Math.floor(i/20);B[o+1]=pos[i*3+1]+1.25*wave(c,w)*(1-w*.022)+.07*Math.sin(T*1.3+c*.6+w*.45)
     }else if(made==='Butterfly'){
@@ -749,14 +912,14 @@ function draw(dt){
       B[o+1]+=lift;
     }
     if(cam.hx>.001){const x=B[o],y=B[o+1]*hc-B[o+2]*hs;B[o+2]=B[o+1]*hs+B[o+2]*hc;B[o]=x*tc-y*ts;B[o+1]=x*ts+y*tc}};
-  for(let i=0;i<N;i++){const o=i*6;xyz(i,o,D);D[o+3]=band[i];const cl=cols.length&&i<COLS*DEEP||wood&&i&&wood[i][6]&&wood[i][6].g<.8;D[o+4]=cl?Math.min(1.3,act[i])*.55-.26:Math.min(1.3,act[i]);D[o+5]=nseed[i]}
+  for(let i=0;i<N;i++){const o=i*6;xyz(i,o,D);D[o+3]=band[i];const cl=cols.length&&i<COLS*DEEP||wood&&i&&wood[i][6]&&wood[i][6].g<.8;if(shells.length){const h=shells[Math.min(7,Math.floor(i/SHELL))],l=glowOf(h);D[o+4]=-.26+1.35*l*(i%SHELL===0?1:.75+.25*Math.sin(h.t*22+i*7)*(h.t>.7?1:0))}else D[o+4]=cl?Math.min(1.3,act[i])*.55-.26:Math.min(1.3,act[i]);D[o+5]=nseed[i]}
   const E=G.fd;let n=0;
   for(const e of edges){
     if(e.rank>S.dens||e.g<.01||made==='Tunnel'&&Math.abs(D[e.a*6+2]-D[e.b*6+2])>LONG/2)continue;const o=n++*18,a=e.a*6,b=e.b*6;
     E[o]=D[a];E[o+1]=D[a+1];E[o+2]=D[a+2];E[o+3]=D[b];E[o+4]=D[b+1];E[o+5]=D[b+2];
     const ln=.5*Math.hypot(D[a]-D[b],D[a+1]-D[b+1],D[a+2]-D[b+2]);E[o+6]=e.bx*ln;E[o+7]=e.by*ln;E[o+8]=e.bz*ln;E[o+9]=e.seed;
     E[o+10]=e.col===undefined?e.g*e.g*(3-2*e.g):e.g;E[o+11]=e.fat?Math.max(e.w,e.floor)*e.fat:e.w;E[o+12]=e.p<0?-1:e.rev?1-e.p:e.p;E[o+13]=e.p<0?0:e.s*Math.sin(Math.PI*clamp(e.p*.9+.1));
-    E[o+14]=band[e.a];E[o+15]=band[e.b];E[o+16]=Math.min(1.3,act[e.a]);E[o+17]=Math.min(1.3,act[e.b]);
+    E[o+14]=band[e.a];E[o+15]=band[e.b];E[o+16]=e.shell===undefined?Math.min(1.3,act[e.a]):e.w;E[o+17]=e.shell===undefined?Math.min(1.3,act[e.b]):e.w*1.6;
   }
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   let u=use(G.dus,G.sc);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);camU(u);gl.uniform1f(u.uTr,A.treb);gl.bindVertexArray(G.dv);gl.drawArrays(gl.POINTS,0,900);
@@ -793,12 +956,13 @@ for(const ev of ['pointermove','pointerdown','keydown'])addEventListener(ev,()=>
 $('full').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();if(p)p.catch(()=>say('Full screen is not available here.'));else if(!document.fullscreenEnabled)say('Full screen is not available here.')};
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase(),tg=e.target.tagName;
-  if(k==='escape'){document.body.classList.remove('bare');$('music').hidden&&$('look').hidden&&$('help').hidden||panel('');return}
+  if(k==='escape'){document.body.classList.remove('bare');opened()&&panel('');return}
   if(tg==='INPUT'||(k===' '&&tg==='BUTTON'))return;
+  if(draft&&k!==' ')return; // no shortcuts while drawing
   if(k===' '){e.preventDefault();toggle()}
   else if(k==='f')$('full').click();else if(k==='h')document.body.classList.toggle('bare');
   else if(k==='c'){const n=Object.keys(PAL);S.pal=n[(n.indexOf(S.pal)+1)%n.length];look()}
-  else if('1234567890'.includes(k))shape(SH[(+k+9)%10]);else if(k==='a')setAuto(!S.auto);else if(k==='r')$('rec').click();else if(k==='n')shape(SH[(SH.indexOf(S.shape)+1)%SH.length]);
+  else if('1234567890'.includes(k))shape(SH[(+k+9)%10]);else if(k==='a')setAuto(!S.auto);else if(k==='r')$('rec').click();else if(k==='n'){const a=allShapes();shape(a[(a.indexOf(S.shape)+1)%a.length])}
   else if((k==='arrowleft'||k==='arrowright')&&cur>=0&&isFinite(au.duration))au.currentTime=clamp(au.currentTime+(k==='arrowleft'?-5:5),0,au.duration-.1);
 });
 
@@ -982,7 +1146,7 @@ function frame(now){
   size();listen(dt,now);autoShow(clamp(raw,0,.5)); // real time, so slow devices keep the same pace
   step(dt,A);draw(dt);rec?.m?.grab?.();
   if(snap){snap=false;cv.toBlob(b=>b&&keep(b,stem()+'.png'),'image/png')}
-  const busy=!idle&&S.seen&&$('clip').hidden&&$('help').hidden&&$('music').hidden&&$('look').hidden&&(micStream||!au.paused)&&!$('ui').contains(document.activeElement===document.body?null:document.activeElement?.matches(':focus-visible')?document.activeElement:null);
+  const busy=!idle&&S.seen&&$('clip').hidden&&!opened()&&(micStream||!au.paused)&&!$('ui').contains(document.activeElement===document.body?null:document.activeElement?.matches(':focus-visible')?document.activeElement:null);
   if(busy&&now-wake>3200)document.body.classList.add('quiet');
 }
 look();paint();panel('');build(seed,S.shape,true);pos.set(tgt);
